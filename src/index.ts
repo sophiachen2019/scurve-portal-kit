@@ -177,6 +177,17 @@ export {
   type ConnectionState,
 } from './primitives/shellChrome.js';
 
+export {
+  createFeedbackWidgets,
+  DEFAULT_FEEDBACK_CATEGORIES,
+  type ContactPayload,
+  type FeedbackCategory,
+  type FeedbackPayload,
+  type FeedbackWidgetOptions,
+  type FeedbackWidgets,
+  type SubmitResult,
+} from './primitives/feedback.js';
+
 import { ApiClient, type ApiClientOptions } from './apiClient.js';
 import { AuthClient, type AuthClientOptions } from './auth.js';
 

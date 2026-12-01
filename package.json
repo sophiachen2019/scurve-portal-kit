@@ -1,6 +1,6 @@
 {
   "name": "@scurve/portal-kit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Shared design tokens, API client, and UX primitives for S-Curve Data agent platform portals.",
   "type": "module",
   "license": "UNLICENSED",
@@ -15,13 +15,15 @@
       "import": "./dist/index.js"
     },
     "./tokens.css": "./tokens.css",
-    "./primitives.css": "./primitives.css"
+    "./primitives.css": "./primitives.css",
+    "./feedback.css": "./feedback.css"
   },
   "files": [
     "dist",
     "src",
     "tokens.css",
-    "primitives.css"
+    "primitives.css",
+    "feedback.css"
   ],
   "scripts": {
     "build": "tsc",
