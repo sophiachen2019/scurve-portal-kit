@@ -971,6 +971,38 @@ await check('instrumentation shares the site session and drops free text', async
   assert.ok(store.has('scurve.telemetry.anonymous_id') && store.has('scurve.telemetry.session'));
 });
 
+await check('two tabs racing on a new browser never share a session under two browser IDs', async () => {
+  // Shared localStorage; while `racing`, reads see nothing yet (the other tab has not saved).
+  const store = new Map(); let racing = true; const sent = [];
+  const storage = { getItem: (k) => (racing ? null : store.get(k) ?? null), setItem: (k, v) => store.set(k, v) };
+  const make = (app) => kit.createPortalTelemetry({
+    endpoint: 'https://collector.example/', app, release: 'abc1234', setTimer: () => 0, storage,
+    fetchImpl: async (url, init) => {
+      const body = JSON.parse(init.body); sent.push(...body.events);
+      return jsonResponse(200, { results: body.events.map((e) => ({ event_id: e.event_id, status: 'accepted' })) });
+    },
+  });
+  const tab1 = make('causal'); tab1.portalOpened(); await tab1.flush();
+  const tab2 = make('experimentation');
+  racing = false;
+  tab2.portalOpened(); await tab2.flush();
+  tab1.caseStarted('demo'); await tab1.flush();
+  const browsers = new Map();
+  for (const e of sent) browsers.set(e.session_id, new Set([...(browsers.get(e.session_id) ?? []), e.anonymous_id]));
+  for (const ids of browsers.values()) assert.equal(ids.size, 1);
+  assert.equal(sent.at(-1).anonymous_id, sent.at(-2).anonymous_id, 'both tabs settle on the saved browser ID');
+});
+
+await check('a session saved before sessions carried a browser ID continues', async () => {
+  const { telemetry, sent, store } = telemetryWith('causal');
+  store.set('scurve.telemetry.anonymous_id', JSON.stringify('b1'));
+  store.set('scurve.telemetry.session', JSON.stringify({ id: 's1', last: Date.now() }));
+  telemetry.portalOpened(); await telemetry.flush();
+  const [opened] = sent.flatMap((call) => call.events);
+  assert.equal(opened.session_id, 's1');
+  assert.equal(opened.anonymous_id, 'b1');
+});
+
 await check('instrumentation maps transport errors to what the visitor saw', () => {
   assert.equal(kit.errorKindFor('unavailable'), 'service_unavailable');
   assert.equal(kit.errorKindFor('unauthorized'), 'auth');

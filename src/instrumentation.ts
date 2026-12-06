@@ -156,7 +156,7 @@ export function createPortalTelemetry(options: PortalTelemetryOptions): PortalTe
     }
   };
 
-  const anonymous = read<string>('anonymous_id') ?? uuid();
+  let anonymous = read<string>('anonymous_id') ?? uuid();
   write('anonymous_id', anonymous);
   const journey = uuid();
   const once = new Set<string>();
@@ -166,9 +166,17 @@ export function createPortalTelemetry(options: PortalTelemetryOptions): PortalTe
   let timer: unknown = null;
 
   function identity() {
-    let session = read<{ id: string; last: number }>('session');
-    if (!session || clock() - session.last > SESSION_IDLE_MS) session = { id: uuid(), last: clock() };
+    // Another tab may have saved this browser's ID after this one started: use the saved one.
+    const saved = read<string>('anonymous_id');
+    if (saved) anonymous = saved;
+    else write('anonymous_id', anonymous);
+    // A session belongs to the browser ID that started it. One started under another ID (two tabs racing on a
+    // new browser) is not joined; sessions saved before this rule carry no ID and continue.
+    let session = read<{ id: string; last: number; anonymous_id?: string }>('session');
+    if (!session || clock() - session.last > SESSION_IDLE_MS || (session.anonymous_id && session.anonymous_id !== anonymous))
+      session = { id: uuid(), last: clock() };
     session.last = clock();
+    session.anonymous_id = anonymous;
     write('session', session);
     return { anonymous_id: anonymous, session_id: session.id, journey_id: journey };
   }

@@ -52,6 +52,7 @@ interaction model is per-portal and is not a conformance item. See
 | `primitives.css` — default styling for the primitives | shipped in 0.3.0 |
 | `create-scurve-portal` starter | shipped in 0.4.0 |
 | Feedback and Contact Us dialogs — `createFeedbackWidgets`, `feedback.css` | shipped in 0.6.0 |
+| Telemetry: a session never spans two browser IDs (two tabs racing on a new browser) | fixed in 0.6.1 |
 
 Adopters: all three portals consume the client as of 0.2.0 — causal's
 restructure was standards section 9 step 4 and is done.
